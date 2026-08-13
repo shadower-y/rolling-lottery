@@ -26,9 +26,15 @@
 
 		.numBox li {
 			float: left;
+			width: 84px;
+			margin-right: 13px;
 			height: 100px;
 			overflow: hidden;
 			position: relative;
+		}
+
+		.numBox li:last-child {
+			margin-right: 0;
 		}
 
 		.numBox li.point {
@@ -150,18 +156,33 @@
 			requestAnimationFrame(step);
 		}
 
+		/*构建单个数字位的滚动条*/
+		function buildStrip() {
+			const p = document.createElement('p');
+			for (let i = 0; i < 21; i++) {
+				const span = document.createElement('span');
+				span.style.backgroundPosition = 'center ' + (-(i % 7) * 100) + 'px';
+				p.appendChild(span);
+			}
+			return p;
+		}
+
 		/*数字滚动*/
 		function numShow(boxID, numStr, h, time, callback) {
 
-			const doc = document,
-				num = numStr.split(''),
-				list = doc.getElementById(boxID).getElementsByTagName('p'),
-				topV = num.map(Number).reverse();
+			const box = document.getElementById(boxID);
+			box.innerHTML = '';
 
-			topV.forEach(function (digit, i) {
+			numStr.split('').map(Number).forEach(function (digit, i) {
+				const li = document.createElement('li'),
+					p = buildStrip();
+				li.appendChild(p);
+				box.appendChild(li);
+
+				p.style.top = -i * h + 'px';
 				setTimeout(function () {
-					const opts = { obj: list[i], css: { top: (digit + 10) * -h }, t: time };
-					if (i === topV.length - 1 && callback) { opts.f = callback; }
+					const opts = { obj: p, css: { top: -(14 + digit % 7) * h }, t: time };
+					if (i === numStr.length - 1 && callback) { opts.f = callback; }
 					animate(opts);
 				}, i * 300);
 			});
@@ -171,83 +192,7 @@
 
 
 	<div class="numBox">
-		<ul id="showNumBox">
-			<li style='width:111px;margin-right:13px;'>
-				<p style='top:0;'>
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-					<span class="type4 lazy"></span>
-					<span class="type5 lazy"></span>
-					<span class="type6 lazy"></span>
-					<span class="type7 lazy"></span>
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-					<span class="type4 lazy"></span>
-					<span class="type5 lazy"></span>
-					<span class="type6 lazy"></span>
-					<span class="type7 lazy"></span>
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-				</p>
-			</li>
-			<li style='width:115px;margin-right:13px;'>
-				<p style='top:-100px;'>
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-					<span class="type4 lazy"></span>
-					<span class="type5 lazy"></span>
-					<span class="type6 lazy"></span>
-					<span class="type7 lazy"></span>
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-					<span class="type4 lazy"></span>
-					<span class="type5 lazy"></span>
-					<span class="type6 lazy"></span>
-					<span class="type7 lazy"></span>
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-				</p>
-			</li>
-			<li style='width:111px;'>
-				<p style='top:-200px;'>
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-					<span class="type4 lazy"></span>
-					<span class="type5 lazy"></span>
-					<span class="type6 lazy"></span>
-					<span class="type7 lazy"></span>
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-					<span class="type4 lazy"></span>
-					<span class="type5 lazy"></span>
-					<span class="type6 lazy"></span>
-					<span class="type7 lazy"></span>
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-				</p>
-			</li>
-		</ul>
+		<ul id="showNumBox"></ul>
 	</div>
 
 	<script>

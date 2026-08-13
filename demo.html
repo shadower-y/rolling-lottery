@@ -38,6 +38,7 @@
 			left: 0;
 			top: 0;
 			width: 100%;
+			will-change: transform;
 		}
 
 		.numBox li span {
@@ -130,6 +131,35 @@
 		}
 
 		/*数字滚动*/
+		function easeInOutCubic(pos) {
+			return pos < 0.5 ? 4 * pos * pos * pos : 1 - Math.pow(-2 * pos + 2, 3) / 2;
+		}
+
+		function getOffsetY(el) {
+			const m = /translate3d\(0,\s*(-?[\d.]+)px/.exec(el.style.transform);
+			return m ? parseFloat(m[1]) : 0;
+		}
+
+		function setOffsetY(el, value) {
+			el.style.transform = 'translate3d(0,' + value + 'px,0)';
+		}
+
+		function rollTo(el, target, time, onDone) {
+			const start = getOffsetY(el),
+				delta = target - start,
+				startTime = performance.now();
+
+			function step() {
+				const elapsed = (performance.now() - startTime) / time,
+					frac = easeInOutCubic(Math.min(elapsed, 1));
+				setOffsetY(el, start + delta * frac);
+				if (elapsed < 1) { requestAnimationFrame(step); }
+				else if (onDone) { onDone(); }
+			}
+
+			requestAnimationFrame(step);
+		}
+
 		function numShow(boxID, numStr, h, time, callback) {
 
 			const box = document.getElementById(boxID);
@@ -141,11 +171,9 @@
 				li.appendChild(p);
 				box.appendChild(li);
 
-				p.style.top = -i * h + 'px';
+				setOffsetY(p, -i * h);
 				setTimeout(function () {
-					const opts = { obj: p, css: { top: -(14 + digit % 7) * h }, t: time };
-					if (i === numStr.length - 1 && callback) { opts.f = callback; }
-					animate(opts);
+					rollTo(p, -(14 + digit % 7) * h, time, i === numStr.length - 1 ? callback : null);
 				}, i * 300);
 			});
 		}

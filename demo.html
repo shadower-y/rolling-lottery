@@ -120,7 +120,7 @@
 		};
 		//animate 动画函数
 		function animate(options) {
-			const defa = {           //en defaults 默认 默认配置
+			let defa = {           //en defaults 默认 默认配置
 				obj: null,  //必选参数 元素 node 元素组 nodeList
 				css: null,  //必选参数 样式对象
 
@@ -200,10 +200,10 @@
 		};
 
 		/*数字滚动*/
-		function numShow(boxID, num, h, time, callback) {
+		function numShow(boxID, numStr, h, time, callback) {
 
 			const doc = document,
-				num = ('' + num).split(''),
+				num = numStr.split(''),
 				list = doc.getElementById(boxID).getElementsByTagName('p'),
 				bit = num.length,
 				topV = [],

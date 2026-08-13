@@ -205,32 +205,15 @@
 			const doc = document,
 				num = numStr.split(''),
 				list = doc.getElementById(boxID).getElementsByTagName('p'),
-				bit = num.length,
-				topV = [],
-				numLen = num.length;
+				topV = num.map(Number).reverse();
 
-			if (num.length > bit) { alert('数字太大，显示区域不够'); return false }
-
-			for (let i = 0; i < bit; i++) {
-				if (i < numLen) {
-					topV.unshift(Number(num[numLen - i - 1]));
-				} else {
-					topV.unshift(0);
-				}
-			}
-
-			for (let i = 0; i < bit; i++) {
-				(function (i) {
-					setTimeout(function () {
-
-						if (i === bit - 1) {
-							animate({ obj: list[i], css: { top: (topV[i] + 10) * -h }, t: time, f: callback });
-						} else {
-							animate({ obj: list[i], css: { top: (topV[i] + 10) * -h }, t: time });
-						}
-					}, i * 300)
-				}(i))
-			}
+			topV.forEach(function (digit, i) {
+				setTimeout(function () {
+					const opts = { obj: list[i], css: { top: (digit + 10) * -h }, t: time };
+					if (i === topV.length - 1 && callback) { opts.f = callback; }
+					animate(opts);
+				}, i * 300);
+			});
 		}
 
 	</script>

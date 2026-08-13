@@ -101,20 +101,23 @@
 			}
 
 			function numShow(boxID, numStr, h, time, callback) {
-				const box = document.getElementById(boxID);
-				box.innerHTML = '';
+				const box = document.getElementById(boxID),
+					frag = document.createDocumentFragment();
 
 				numStr.split('').map(Number).forEach(function (digit, i) {
 					const li = document.createElement('li'),
 						p = buildStrip();
 					li.appendChild(p);
-					box.appendChild(li);
+					frag.appendChild(li);
 
 					setOffsetY(p, -i * h);
 					setTimeout(function () {
 						rollTo(p, -(TARGET_ROW + digit % FRAMES) * h, time, i === numStr.length - 1 ? callback : null);
 					}, i * STAGGER);
 				});
+
+				box.innerHTML = '';
+				box.appendChild(frag);
 			}
 
 			window.onload = function () {

@@ -98,84 +98,57 @@
 		};
 		//animate 动画函数
 		function animate(options) {
-			let defa = {           //en defaults 默认 默认配置
-				obj: null,  //必选参数 元素 node 元素组 nodeList
-				css: null,  //必选参数 样式对象
-
-				t: 1000,   //时间
-				f: null,   //回调函数
+			const defa = {
+				obj: null,   //必选参数 元素 node 元素组 nodeList
+				css: null,   //必选参数 样式对象
+				t: 1000,     //时间
+				f: null,     //回调函数
 				sTween: function (pos) {
 					if ((pos /= 0.5) < 1) return 0.5 * Math.pow(pos, 3);
-					return 0.5 * (Math.pow((pos - 2), 3) + 2);
+					return 0.5 * (Math.pow(pos - 2, 3) + 2);
 				} //默认缓动函数 easeInOutCubic
 			};
-			if (options) { for (let x in options) { defa[x] = options[x]; } }; //覆盖默认配置
+			for (let k in options) { defa[k] = options[k]; }
 
-			const obj = defa.obj,  //必选参数 元素 元素组
-				sSty = defa.css, //必选参数 样式对象
+			if (!defa.obj || !defa.css) { return false; }
 
-				t = defa.t, //时间
-				f = defa.f,   //回调函数
-				sTween = defa.sTween; //缓动函数
+			const isNodeList = defa.obj.length >= 0 && defa.obj !== window && !defa.obj.tagName && !(defa.obj instanceof Array),
+				nodes = isNodeList ? Array.prototype.slice.call(defa.obj) : [defa.obj];
 
+			let remaining = nodes.length;
+			nodes.forEach(function (node) {
+				animateNode(node, defa.css, defa.t, defa.sTween, function () {
+					if (--remaining === 0 && defa.f) { defa.f(); }
+				});
+			});
+		}
 
-
-			defa = null;
-			options = null;
-
-
-
-			let sStyLen = 0,//统计动画anim是否调用完毕 如果是的就运行回调
-				arg = [],//anim参数数组
-				nStartTime, //动画开始时间
-				bRunAnim = false;//是否开始调用anim
-			if (!obj || !sSty) { return false } //检查必须参数是否存在
-
-			const isTypeNodeList = obj.length >= 0 && obj !== window && !obj.tagName && !(Object.prototype.toString.call(obj) === '[object Array]');
-			if (isTypeNodeList) {
-				for (let i = 0, len = obj.length; i < len; i++) { if (i === obj.length - 1) bRunAnim = true; sStyFunc(obj[i]) }
-			} else { bRunAnim = true; sStyFunc(obj) }
-
-			function sStyFunc(thisO) {
-				for (let p in sSty) {
-					sStyLen++;
-					(function (i) {
-						if (thisO['_' + i]) { clearInterval(thisO['_' + i]) };//多次调用的时候 清除之前的动画调用 清除了才能计算开始样式值
-						const nStartV = parseFloat(css(thisO, i)),//开始样式的值
-							nNedV = parseFloat(sSty[i]),      //结束样式的值
-							sUnit = i === 'opacity' ? '' : 'px';
-						arg.push([thisO, i, nStartV, nNedV, sUnit]);
-					})(p);
-				}
-
-				if (bRunAnim) {//参数准备完毕，开始运行动画
-					nStartTime = + new Date();
-					for (let i = 0, len = arg.length; i < len; i++) {
-						(function (i) {
-							const thisArg = arg[i];
-							thisArg[0]['_' + thisArg[1]] = setInterval(function () { anim(thisArg[0], thisArg[1], thisArg[2], thisArg[3], thisArg[4]) }, 20);
-						})(i)
-					}
-				}
+		function animateNode(obj, sSty, t, sTween, onDone) {
+			const targets = [];
+			for (let p in sSty) {
+				targets.push({
+					prop: p,
+					start: parseFloat(css(obj, p)),
+					end: parseFloat(sSty[p]),
+					unit: p === 'opacity' ? '' : 'px'
+				});
 			}
 
-			function anim(thisO, sStyName, nStartV, nNedV, sUnit) {
+			const startTime = Date.now();
 
-				const nFraction = sTween((+new Date() - nStartTime) / t), //逝去的时间
-					thisV = nStartV - (nStartV - nNedV) * nFraction;
-
-
-				if (nFraction < 1) {
-					css(thisO, sStyName, thisV + sUnit);
-				} else if (nFraction > 1) {
-					css(thisO, sStyName, nNedV + sUnit);
-					clearInterval(thisO['_' + sStyName]);
-
-					f && --sStyLen === 0 && f();
+			function step() {
+				const elapsed = (Date.now() - startTime) / t,
+					frac = sTween(Math.min(elapsed, 1));
+				for (let i = 0; i < targets.length; i++) {
+					const tg = targets[i];
+					css(obj, tg.prop, tg.start + (tg.end - tg.start) * frac + tg.unit);
 				}
-			};
+				if (elapsed < 1) { requestAnimationFrame(step); }
+				else { onDone(); }
+			}
 
-		};
+			requestAnimationFrame(step);
+		}
 
 		/*数字滚动*/
 		function numShow(boxID, numStr, h, time, callback) {

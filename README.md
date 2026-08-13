@@ -1,3 +1,3 @@
 # rolling-lottery
 
-A tiny animated lottery/dice roller built with vanilla HTML, CSS and JavaScript.
+一个用原生 HTML、CSS 和 JavaScript 构建的小型滚动抽奖demo。

@@ -51,78 +51,80 @@
 		}
 	</style>
 	<script>
+		(function () {
+			'use strict';
 
-		/*构建单个数字位的滚动条*/
-		function buildStrip() {
-			const p = document.createElement('p');
-			for (let i = 0; i < 21; i++) {
-				const span = document.createElement('span');
-				span.style.backgroundPosition = 'center ' + (-(i % 7) * 100) + 'px';
-				p.appendChild(span);
-			}
-			return p;
-		}
+			const DIGIT_H = 100,     //单个数字高度
+				FRAMES = 7,          //雪碧图可用帧数（0-6）
+				TARGET_ROW = 14,     //目标位所在行（预留滚动距离）
+				STAGGER = 300;       //每位的滚动延迟
 
-		/*数字滚动*/
-		function easeInOutCubic(pos) {
-			return pos < 0.5 ? 4 * pos * pos * pos : 1 - Math.pow(-2 * pos + 2, 3) / 2;
-		}
-
-		function getOffsetY(el) {
-			const m = /translate3d\(0,\s*(-?[\d.]+)px/.exec(el.style.transform);
-			return m ? parseFloat(m[1]) : 0;
-		}
-
-		function setOffsetY(el, value) {
-			el.style.transform = 'translate3d(0,' + value + 'px,0)';
-		}
-
-		function rollTo(el, target, time, onDone) {
-			const start = getOffsetY(el),
-				delta = target - start,
-				startTime = performance.now();
-
-			function step() {
-				const elapsed = (performance.now() - startTime) / time,
-					frac = easeInOutCubic(Math.min(elapsed, 1));
-				setOffsetY(el, start + delta * frac);
-				if (elapsed < 1) { requestAnimationFrame(step); }
-				else if (onDone) { onDone(); }
+			/*构建单个数字位的滚动条*/
+			function buildStrip() {
+				const p = document.createElement('p');
+				for (let i = 0; i < TARGET_ROW + FRAMES; i++) {
+					const span = document.createElement('span');
+					span.style.backgroundPosition = 'center ' + (-(i % FRAMES) * DIGIT_H) + 'px';
+					p.appendChild(span);
+				}
+				return p;
 			}
 
-			requestAnimationFrame(step);
-		}
+			function easeInOutCubic(pos) {
+				return pos < 0.5 ? 4 * pos * pos * pos : 1 - Math.pow(-2 * pos + 2, 3) / 2;
+			}
 
-		function numShow(boxID, numStr, h, time, callback) {
+			function getOffsetY(el) {
+				const m = /translate3d\(0,\s*(-?[\d.]+)px/.exec(el.style.transform);
+				return m ? parseFloat(m[1]) : 0;
+			}
 
-			const box = document.getElementById(boxID);
-			box.innerHTML = '';
+			function setOffsetY(el, value) {
+				el.style.transform = 'translate3d(0,' + value + 'px,0)';
+			}
 
-			numStr.split('').map(Number).forEach(function (digit, i) {
-				const li = document.createElement('li'),
-					p = buildStrip();
-				li.appendChild(p);
-				box.appendChild(li);
+			function rollTo(el, target, time, onDone) {
+				const start = getOffsetY(el),
+					delta = target - start,
+					startTime = performance.now();
 
-				setOffsetY(p, -i * h);
-				setTimeout(function () {
-					rollTo(p, -(14 + digit % 7) * h, time, i === numStr.length - 1 ? callback : null);
-				}, i * 300);
-			});
-		}
+				function step() {
+					const elapsed = (performance.now() - startTime) / time,
+						frac = easeInOutCubic(Math.min(elapsed, 1));
+					setOffsetY(el, start + delta * frac);
+					if (elapsed < 1) { requestAnimationFrame(step); }
+					else if (onDone) { onDone(); }
+				}
 
+				requestAnimationFrame(step);
+			}
+
+			function numShow(boxID, numStr, h, time, callback) {
+				const box = document.getElementById(boxID);
+				box.innerHTML = '';
+
+				numStr.split('').map(Number).forEach(function (digit, i) {
+					const li = document.createElement('li'),
+						p = buildStrip();
+					li.appendChild(p);
+					box.appendChild(li);
+
+					setOffsetY(p, -i * h);
+					setTimeout(function () {
+						rollTo(p, -(TARGET_ROW + digit % FRAMES) * h, time, i === numStr.length - 1 ? callback : null);
+					}, i * STAGGER);
+				});
+			}
+
+			window.onload = function () {
+				numShow('showNumBox', '111', 100, 3000);
+			};
+		})();
 	</script>
-
 
 	<div class="numBox">
 		<ul id="showNumBox"></ul>
 	</div>
-
-	<script>
-		window.onload = function () {
-			numShow('showNumBox', '111', 100, 3000)
-		}
-	</script>
 
 </body>
 </html>

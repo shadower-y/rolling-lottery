@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 
 <head>
 	<meta charset="utf-8">
-	<title>无标题文档</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>滚动抽奖数字</title>
 </head>
 
 <body>
@@ -15,10 +16,6 @@
 		}
 
 		.numBox {
-			height: 100px;
-			line-height: 100px;
-			font-family: 'dincond-mediumregular';
-			font-size: 60px;
 			position: absolute;
 			left: 0;
 			top: 0;
@@ -26,14 +23,15 @@
 
 		.numBox li {
 			float: left;
+			width: 84px;
+			margin-right: 13px;
 			height: 100px;
 			overflow: hidden;
 			position: relative;
 		}
 
-		.numBox li.point {
-			width: auto;
-			color: #01FFFF;
+		.numBox li:last-child {
+			margin-right: 0;
 		}
 
 		.numBox li p {
@@ -41,7 +39,7 @@
 			left: 0;
 			top: 0;
 			width: 100%;
-			text-align: center;
+			will-change: transform;
 		}
 
 		.numBox li span {
@@ -52,275 +50,85 @@
 			font-weight: bold;
 			background: url(image/c.png) no-repeat;
 		}
-
-		.numBox li span.type1 {
-			background-position: center 0
-		}
-
-		.numBox li span.type2 {
-			background-position: center -100px
-		}
-
-		.numBox li span.type3 {
-			background-position: center -200px
-		}
-
-		.numBox li span.type4 {
-			background-position: center -300px
-		}
-
-		.numBox li span.type5 {
-			background-position: center -400px
-		}
-
-		.numBox li span.type6 {
-			background-position: center -500px
-		}
-
-		.numBox li span.type7 {
-			background-position: center -600px
-		}
 	</style>
 	<script>
+		(function () {
+			'use strict';
 
-		///////////////////
+			const DIGIT_H = 100,     //单个数字高度
+				FRAMES = 7,          //雪碧图可用帧数（0-6）
+				TARGET_ROW = 14,     //目标位所在行（预留滚动距离）
+				STAGGER = 300;       //每位的滚动延迟
 
-		function css(obj, attr, value) {
-			switch (arguments.length) {
-				case 2:
-					if (typeof arguments[1] == "object") {
-						for (let i in attr) i == "opacity" ? (obj.style["filter"] = "alpha(opacity=" + attr[i] + ")", obj.style[i] = attr[i] / 100) : obj.style[i] = attr[i];
-					}
-					else {	//currentStyle ie  getComputedStyle ff 单位始终是 px
-						if (attr == "opacity") { return obj.currentStyle ? obj.currentStyle[attr] * 100 : getComputedStyle(obj, null)[attr] * 100 }
-						else {
-							return obj.currentStyle ? (function () {
-								//ie下在获取宽高时 是否为auto
-								const v = obj.currentStyle[attr];
-								if (attr.toUpperCase() === 'WIDTH' && v === 'auto') {
-									const lefBor = parseFloat(obj.currentStyle['borderLeftWidth']),
-										rigBor = parseFloat(obj.currentStyle['borderRightWidth']),
-										borW = lefBor ? lefBor : 0 + rigBor ? rigBor : 0;
-									return v = obj.offsetWidth - parseFloat(obj.currentStyle['paddingLeft']) - parseFloat(obj.currentStyle['paddingRight']) - borW;
-								}
-								else if (attr.toUpperCase() === 'HEIGHT' && v === 'auto') {
-									const topBor = parseFloat(obj.currentStyle['borderTopWidth']),
-										botBor = parseFloat(obj.currentStyle['borderBottomWidth']),
-										borH = topBor ? topBor : 0 + botBor ? botBor : 0;
-									return v = obj.offsetHeight - parseFloat(obj.currentStyle['paddingTop']) - parseFloat(obj.currentStyle['paddingBottom']) - borH;
-								} else { return v; }
-							})() : getComputedStyle(obj, null)[attr];
-						}
-					}
-					break;
-				case 3:
-					attr == "opacity" ? (obj.style["filter"] = "alpha(opacity=" + value + ")", obj.style[attr] = value / 100) : obj.style[attr] = value;
-					break;
-			}
-		};
-		//animate 动画函数
-		function animate(options) {
-			let defa = {           //en defaults 默认 默认配置
-				obj: null,  //必选参数 元素 node 元素组 nodeList
-				css: null,  //必选参数 样式对象
-
-				t: 1000,   //时间
-				f: null,   //回调函数
-				sTween: function (pos) {
-					if ((pos /= 0.5) < 1) return 0.5 * Math.pow(pos, 3);
-					return 0.5 * (Math.pow((pos - 2), 3) + 2);
-				} //默认缓动函数 easeInOutCubic
-			};
-			if (options) { for (let x in options) { defa[x] = options[x]; } }; //覆盖默认配置
-
-			const obj = defa.obj,  //必选参数 元素 元素组
-				sSty = defa.css, //必选参数 样式对象
-
-				t = defa.t, //时间
-				f = defa.f,   //回调函数
-				sTween = defa.sTween; //缓动函数
-
-
-
-			defa = null;
-			options = null;
-
-
-
-			let sStyLen = 0,//统计动画anim是否调用完毕 如果是的就运行回调
-				arg = [],//anim参数数组
-				nStartTime, //动画开始时间
-				bRunAnim = false;//是否开始调用anim
-			if (!obj || !sSty) { return false } //检查必须参数是否存在
-
-			const isTypeNodeList = obj.length >= 0 && obj !== window && !obj.tagName && !(Object.prototype.toString.call(obj) === '[object Array]');
-			if (isTypeNodeList) {
-				for (let i = 0, len = obj.length; i < len; i++) { if (i === obj.length - 1) bRunAnim = true; sStyFunc(obj[i]) }
-			} else { bRunAnim = true; sStyFunc(obj) }
-
-			function sStyFunc(thisO) {
-				for (let p in sSty) {
-					sStyLen++;
-					(function (i) {
-						if (thisO['_' + i]) { clearInterval(thisO['_' + i]) };//多次调用的时候 清除之前的动画调用 清除了才能计算开始样式值
-						const nStartV = parseFloat(css(thisO, i)),//开始样式的值
-							nNedV = parseFloat(sSty[i]),      //结束样式的值
-							sUnit = i === 'opacity' ? '' : 'px';
-						arg.push([thisO, i, nStartV, nNedV, sUnit]);
-					})(p);
+			/*构建单个数字位的滚动条*/
+			function buildStrip() {
+				const p = document.createElement('p');
+				for (let i = 0; i < TARGET_ROW + FRAMES; i++) {
+					const span = document.createElement('span');
+					span.style.backgroundPosition = 'center ' + (-(i % FRAMES) * DIGIT_H) + 'px';
+					p.appendChild(span);
 				}
-
-				if (bRunAnim) {//参数准备完毕，开始运行动画
-					nStartTime = + new Date();
-					for (let i = 0, len = arg.length; i < len; i++) {
-						(function (i) {
-							const thisArg = arg[i];
-							thisArg[0]['_' + thisArg[1]] = setInterval(function () { anim(thisArg[0], thisArg[1], thisArg[2], thisArg[3], thisArg[4]) }, 20);
-						})(i)
-					}
-				}
+				return p;
 			}
 
-			function anim(thisO, sStyName, nStartV, nNedV, sUnit) {
-
-				const nFraction = sTween((+new Date() - nStartTime) / t), //逝去的时间
-					thisV = nStartV - (nStartV - nNedV) * nFraction;
-
-
-				if (nFraction < 1) {
-					css(thisO, sStyName, thisV + sUnit);
-				} else if (nFraction > 1) {
-					css(thisO, sStyName, nNedV + sUnit);
-					clearInterval(thisO['_' + sStyName]);
-
-					f && --sStyLen === 0 && f();
-				}
-			};
-
-		};
-
-		/*数字滚动*/
-		function numShow(boxID, numStr, h, time, callback) {
-
-			const doc = document,
-				num = numStr.split(''),
-				list = doc.getElementById(boxID).getElementsByTagName('p'),
-				bit = num.length,
-				topV = [],
-				numLen = num.length;
-
-			if (num.length > bit) { alert('数字太大，显示区域不够'); return false }
-
-			for (let i = 0; i < bit; i++) {
-				if (i < numLen) {
-					topV.unshift(Number(num[numLen - i - 1]));
-				} else {
-					topV.unshift(0);
-				}
+			function easeInOutCubic(pos) {
+				return pos < 0.5 ? 4 * pos * pos * pos : 1 - Math.pow(-2 * pos + 2, 3) / 2;
 			}
 
-			for (let i = 0; i < bit; i++) {
-				(function (i) {
+			function getOffsetY(el) {
+				const m = /translate3d\(0,\s*(-?[\d.]+)px/.exec(el.style.transform);
+				return m ? parseFloat(m[1]) : 0;
+			}
+
+			function setOffsetY(el, value) {
+				el.style.transform = 'translate3d(0,' + value + 'px,0)';
+			}
+
+			function rollTo(el, target, time, onDone) {
+				const start = getOffsetY(el),
+					delta = target - start,
+					startTime = performance.now();
+
+				function step() {
+					const elapsed = (performance.now() - startTime) / time,
+						frac = easeInOutCubic(Math.min(elapsed, 1));
+					setOffsetY(el, start + delta * frac);
+					if (elapsed < 1) { requestAnimationFrame(step); }
+					else if (onDone) { onDone(); }
+				}
+
+				requestAnimationFrame(step);
+			}
+
+			function numShow(boxID, numStr, h, time, callback) {
+				const box = document.getElementById(boxID),
+					frag = document.createDocumentFragment();
+
+				numStr.split('').map(Number).forEach(function (digit, i) {
+					const li = document.createElement('li'),
+						p = buildStrip();
+					li.appendChild(p);
+					frag.appendChild(li);
+
+					setOffsetY(p, -i * h);
 					setTimeout(function () {
+						rollTo(p, -(TARGET_ROW + digit % FRAMES) * h, time, i === numStr.length - 1 ? callback : null);
+					}, i * STAGGER);
+				});
 
-						if (i === bit - 1) {
-							animate({ obj: list[i], css: { top: (topV[i] + 10) * -h }, t: time, f: callback });
-						} else {
-							animate({ obj: list[i], css: { top: (topV[i] + 10) * -h }, t: time });
-						}
-					}, i * 300)
-				}(i))
+				box.innerHTML = '';
+				box.appendChild(frag);
 			}
-		}
 
+			window.onload = function () {
+				numShow('showNumBox', '111', 100, 3000);
+			};
+		})();
 	</script>
-
 
 	<div class="numBox">
-		<ul id="showNumBox">
-			<li style='width:111px;margin-right:13px;'>
-				<p style='top:0;'>
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-					<span class="type4 lazy"></span>
-					<span class="type5 lazy"></span>
-					<span class="type6 lazy"></span>
-					<span class="type7 lazy"></span>
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-					<span class="type4 lazy"></span>
-					<span class="type5 lazy"></span>
-					<span class="type6 lazy"></span>
-					<span class="type7 lazy"></span>
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-				</p>
-			</li>
-			<li style='width:115px;margin-right:13px;'>
-				<p style='top:-100px;'>
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-					<span class="type4 lazy"></span>
-					<span class="type5 lazy"></span>
-					<span class="type6 lazy"></span>
-					<span class="type7 lazy"></span>
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-					<span class="type4 lazy"></span>
-					<span class="type5 lazy"></span>
-					<span class="type6 lazy"></span>
-					<span class="type7 lazy"></span>
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-				</p>
-			</li>
-			<li style='width:111px;'>
-				<p style='top:-200px;'>
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-					<span class="type4 lazy"></span>
-					<span class="type5 lazy"></span>
-					<span class="type6 lazy"></span>
-					<span class="type7 lazy"></span>
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-					<span class="type4 lazy"></span>
-					<span class="type5 lazy"></span>
-					<span class="type6 lazy"></span>
-					<span class="type7 lazy"></span>
-					<span class="type1 lazy"></span>
-					<span class="type2 lazy"></span>
-					<span class="type3 lazy"></span>
-				</p>
-			</li>
-		</ul>
+		<ul id="showNumBox"></ul>
 	</div>
-
-	<script>
-		window.onload = function () {
-			numShow('showNumBox', '111', 100, 3000)
-		}
-	</script>
 
 </body>
 </html>

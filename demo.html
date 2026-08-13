@@ -134,10 +134,10 @@
 				});
 			}
 
-			const startTime = Date.now();
+			const startTime = performance.now();
 
 			function step() {
-				const elapsed = (Date.now() - startTime) / t,
+				const elapsed = (performance.now() - startTime) / t,
 					frac = sTween(Math.min(elapsed, 1));
 				for (let i = 0; i < targets.length; i++) {
 					const tg = targets[i];

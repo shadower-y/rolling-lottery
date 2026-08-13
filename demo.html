@@ -86,36 +86,14 @@
 		///////////////////
 
 		function css(obj, attr, value) {
-			switch (arguments.length) {
-				case 2:
-					if (typeof arguments[1] == "object") {
-						for (let i in attr) i == "opacity" ? (obj.style["filter"] = "alpha(opacity=" + attr[i] + ")", obj.style[i] = attr[i] / 100) : obj.style[i] = attr[i];
-					}
-					else {	//currentStyle ie  getComputedStyle ff 单位始终是 px
-						if (attr == "opacity") { return obj.currentStyle ? obj.currentStyle[attr] * 100 : getComputedStyle(obj, null)[attr] * 100 }
-						else {
-							return obj.currentStyle ? (function () {
-								//ie下在获取宽高时 是否为auto
-								const v = obj.currentStyle[attr];
-								if (attr.toUpperCase() === 'WIDTH' && v === 'auto') {
-									const lefBor = parseFloat(obj.currentStyle['borderLeftWidth']),
-										rigBor = parseFloat(obj.currentStyle['borderRightWidth']),
-										borW = lefBor ? lefBor : 0 + rigBor ? rigBor : 0;
-									return v = obj.offsetWidth - parseFloat(obj.currentStyle['paddingLeft']) - parseFloat(obj.currentStyle['paddingRight']) - borW;
-								}
-								else if (attr.toUpperCase() === 'HEIGHT' && v === 'auto') {
-									const topBor = parseFloat(obj.currentStyle['borderTopWidth']),
-										botBor = parseFloat(obj.currentStyle['borderBottomWidth']),
-										borH = topBor ? topBor : 0 + botBor ? botBor : 0;
-									return v = obj.offsetHeight - parseFloat(obj.currentStyle['paddingTop']) - parseFloat(obj.currentStyle['paddingBottom']) - borH;
-								} else { return v; }
-							})() : getComputedStyle(obj, null)[attr];
-						}
-					}
-					break;
-				case 3:
-					attr == "opacity" ? (obj.style["filter"] = "alpha(opacity=" + value + ")", obj.style[attr] = value / 100) : obj.style[attr] = value;
-					break;
+			if (arguments.length === 2) {
+				if (typeof attr === "object") {
+					for (let i in attr) { i == "opacity" ? (obj.style["filter"] = "alpha(opacity=" + attr[i] + ")", obj.style[i] = attr[i] / 100) : obj.style[i] = attr[i]; }
+				} else {
+					return attr == "opacity" ? parseFloat(getComputedStyle(obj, null)[attr]) * 100 : getComputedStyle(obj, null)[attr];
+				}
+			} else {
+				attr == "opacity" ? (obj.style["filter"] = "alpha(opacity=" + value + ")", obj.style[attr] = value / 100) : obj.style[attr] = value;
 			}
 		};
 		//animate 动画函数
